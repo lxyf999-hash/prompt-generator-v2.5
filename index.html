@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Generator v2.5 — AI 绘图提示词生成器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ========================================
+       CSS Reset & Base
+       ======================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #fafaf8;
+      --surface:   #ffffff;
+      --border:    #e6e6e2;
+      --border-hi: #c4c4bf;
+      --text:      #1a1a18;
+      --text-mid:  #5c5c57;
+      --text-soft: #8a8a84;
+      --accent:    #1a1a18;
+      --accent-inv:#ffffff;
+      --success:   #3c6e35;
+      --danger:    #c44;
+      --pill-bg:   #f3f3ef;
+      --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --radius:    4px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.04);
+      --shadow-md: 0 2px 8px rgba(0,0,0,.06);
+      --transition: 0.2s ease;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ========================================
+       Layout
+       ======================================== */
+    .container {
+      width: 100%;
+      max-width: 680px;
+      padding: 48px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* ========================================
+       Header
+       ======================================== */
+    .header { text-align: center; padding-bottom: 8px; }
+    .header-icon { font-size: 28px; margin-bottom: 8px; display: block; }
+    .title {
+      font-size: 2rem;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--text-soft);
+      letter-spacing: 0.04em;
+    }
+    .header-line {
+      width: 40px;
+      height: 1px;
+      background: var(--border-hi);
+      margin: 16px auto 0;
+    }
+
+    /* ========================================
+       Section Labels
+       ======================================== */
+    .label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-mid);
+      margin-bottom: 10px;
+    }
+
+    /* ========================================
+       Textarea
+       ======================================== */
+    .textarea-wrap { position: relative; }
+    .textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 14px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      line-height: 1.7;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      resize: vertical;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .textarea:focus {
+      border-color: var(--border-hi);
+      box-shadow: 0 0 0 3px rgba(0,0,0,.03);
+    }
+    .textarea::placeholder { color: var(--text-soft); }
+    .char-count {
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    /* ========================================
+       Style Pills
+       ======================================== */
+    .style-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .style-pill {
+      position: relative;
+      padding: 8px 20px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      cursor: pointer;
+      outline: none;
+      transition: all var(--transition);
+      user-select: none;
+    }
+    .style-pill:hover { border-color: var(--border-hi); color: var(--text); }
+    .style-pill.active {
+      color: var(--accent-inv);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ========================================
+       API Settings
+       ======================================== */
+    .api-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .api-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .provider-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .provider-btn {
+      padding: 7px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      transition: all var(--transition);
+      position: relative;
+    }
+    .provider-btn + .provider-btn { border-left: 1px solid var(--border); }
+    .provider-btn:hover { color: var(--text); background: var(--pill-bg); }
+    .provider-btn.active { color: var(--accent-inv); background: var(--accent); }
+
+    .key-input-wrap {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+    .key-input {
+      flex: 1;
+      padding: 7px 36px 7px 12px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.8125rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .key-input:focus { border-color: var(--border-hi); }
+    .key-input::placeholder { color: var(--text-soft); font-family: var(--font-sans); }
+    .toggle-vis {
+      position: absolute;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-soft);
+      border-radius: var(--radius);
+    }
+    .toggle-vis:hover { color: var(--text); background: var(--border); }
+
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .remember-checkbox { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    .remember-label {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      cursor: pointer;
+      user-select: none;
+    }
+    .remember-note {
+      font-size: 0.6875rem;
+      color: var(--text-soft);
+      margin-left: auto;
+      opacity: 0.6;
+    }
+
+    /* ========================================
+       Generate Button
+       ======================================== */
+    .generate-btn {
+      position: relative;
+      width: 100%;
+      padding: 15px 24px;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent-inv);
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      cursor: pointer;
+      outline: none;
+      overflow: hidden;
+      transition: all var(--transition);
+    }
+    .generate-btn:hover { opacity: 0.88; }
+    .generate-btn:active { transform: scale(0.995); }
+    .generate-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .generate-btn .btn-loading { display: none; }
+    .generate-btn.loading .btn-text { display: none; }
+    .generate-btn.loading .btn-loading {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .loading-dot {
+      width: 6px; height: 6px;
+      background: var(--accent-inv);
+      border-radius: 50%;
+      animation: pulse 1.2s infinite;
+    }
+    .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse {
+      0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
+      30% { opacity: 1; transform: scale(1); }
+    }
+
+    /* ========================================
+       Error
+       ======================================== */
+    .error-msg {
+      padding: 12px 16px;
+      font-size: 0.8125rem;
+      color: var(--danger);
+      background: #fff5f5;
+      border: 1px solid #fcc;
+      border-radius: var(--radius);
+      display: none;
+    }
+    .error-msg.visible { display: block; }
+
+    /* ========================================
+       Results
+       ======================================== */
+    .results-section { display: none; flex-direction: column; gap: 16px; }
+    .results-section.visible { display: flex; }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color var(--transition);
+      animation: cardIn 0.4s ease both;
+    }
+    .result-card:hover { border-color: var(--border-hi); }
+    .result-card:nth-child(1) { animation-delay: 0s; }
+    .result-card:nth-child(2) { animation-delay: 0.08s; }
+    .result-card:nth-child(3) { animation-delay: 0.16s; }
+    .result-card:nth-child(4) { animation-delay: 0.24s; }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--pill-bg);
+    }
+    .card-header h3 {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .card-tag {
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      outline: none;
+      transition: all var(--transition);
+    }
+    .copy-btn:hover { border-color: var(--border-hi); color: var(--text); }
+    .copy-btn.copied {
+      color: var(--success);
+      border-color: var(--success);
+      background: #f2faf0;
+      pointer-events: none;
+    }
+
+    .card-content {
+      padding: 20px;
+      font-size: 0.875rem;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 60px;
+    }
+    .card-content:empty::after {
+      content: '—';
+      color: var(--text-soft);
+    }
+
+    /* ========================================
+       Footer
+       ======================================== */
+    .footer {
+      text-align: center;
+      padding-top: 8px;
+    }
+    .footer p {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      letter-spacing: 0.03em;
+    }
+    .footer-line {
+      width: 20px;
+      height: 1px;
+      background: var(--border-hi);
+      margin: 0 auto 10px;
+    }
+
+    /* ========================================
+       Mode Toggle
+       ======================================== */
+    .mode-toggle {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .mode-btn + .mode-btn { border-left: 1px solid var(--border); }
+    .mode-btn:hover { color: var(--text); background: var(--pill-bg); }
+    .mode-btn.active {
+      color: var(--accent-inv);
+      background: var(--accent);
+    }
+    .mode-badge {
+      font-size: 0.625rem;
+      background: var(--success);
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .mode-hint {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      margin-top: 8px;
+      transition: color var(--transition);
+    }
+
+    /* ========================================
+       Select
+       ======================================== */
+    .select-wrap { position: relative; }
+    .select {
+      width: 100%;
+      padding: 11px 36px 11px 14px;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color var(--transition);
+    }
+    .select:focus { border-color: var(--border-hi); }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--text-soft);
+      pointer-events: none;
+    }
+
+    /* ========================================
+       Label Optional Tag
+       ======================================== */
+    .label-optional {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: normal;
+      color: var(--text-soft);
+      font-size: 0.6875rem;
+    }
+
+    /* ========================================
+       Small Textarea
+       ======================================== */
+    .textarea-sm {
+      min-height: 52px;
+      font-size: 0.875rem;
+    }
+
+    /* ========================================
+       Confirmation Section (Pro Mode)
+       ======================================== */
+    .confirm-section {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .confirm-section.visible { display: flex; }
+    .confirm-section .result-card {
+      animation: cardIn 0.35s ease both;
+    }
+    .confirm-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .confirm-input {
+      width: 100%;
+      padding: 11px 14px;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .confirm-input:focus { border-color: var(--border-hi); }
+    .confirm-input::placeholder { color: var(--text-soft); }
+    .confirm-retry-hint {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      opacity: 0.7;
+    }
+
+    /* ========================================
+       Responsive
+       ======================================== */
+    @media (max-width: 540px) {
+      .container { padding: 28px 16px 56px; gap: 24px; }
+      .title { font-size: 1.5rem; }
+      .api-row { flex-direction: column; align-items: stretch; }
+      .key-input-wrap { min-width: 100%; }
+      .style-pill { padding: 7px 14px; font-size: 0.75rem; }
+      .remember-note { display: none; }
+      .mode-btn { font-size: 0.8125rem; padding: 10px 12px; }
+      .mode-badge { font-size: 0.5625rem; padding: 1px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- ===== Header ===== -->
+    <header class="header">
+      <span class="header-icon">✦</span>
+      <h1 class="title">Prompt Generator</h1>
+      <p class="subtitle">AI 绘图提示词生成器</p>
+      <div class="header-line"></div>
+    </header>
+
+    <!-- ===== Mode Toggle ===== -->
+    <section>
+      <label class="label">生成模式</label>
+      <div class="mode-toggle" id="mode-toggle">
+        <button class="mode-btn active" data-mode="quick">
+          ⚡ 快速模式<span class="mode-badge">推荐</span>
+        </button>
+        <button class="mode-btn" data-mode="pro">
+          🎯 专业模式
+        </button>
+      </div>
+      <p class="mode-hint" id="mode-hint">直接输入想法，一键生成完整提示词</p>
+    </section>
+
+    <!-- ===== Input Fields ===== -->
+    <section>
+      <label class="label" for="usage">用途</label>
+      <div class="select-wrap">
+        <select id="usage" class="select">
+          <option value="">请选择用途（可选）</option>
+          <option value="海报">海报</option>
+          <option value="广告">广告</option>
+          <option value="视频封面">视频封面</option>
+          <option value="社交媒体封面">社交媒体封面</option>
+          <option value="头像">头像</option>
+          <option value="壁纸">壁纸</option>
+          <option value="Logo">Logo</option>
+          <option value="插画">插画</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+    </section>
+
+    <section>
+      <label class="label" for="description">主题描述</label>
+      <div class="textarea-wrap">
+        <textarea
+          id="description"
+          class="textarea"
+          placeholder="例如：一位穿着白色长裙的女子站在海边，夕阳的光洒在海面上，微风轻轻吹动她的头发…"
+          maxlength="500"
+        ></textarea>
+        <p class="char-count"><span id="char-count">0</span>/500</p>
+      </div>
+    </section>
+
+    <section>
+      <label class="label" for="extra">补充要求 <span class="label-optional">可选</span></label>
+      <textarea
+        id="extra"
+        class="textarea textarea-sm"
+        placeholder="例如：画面比例 16:9、需要留白给文字、色调偏暖..."
+        maxlength="300"
+        rows="2"
+      ></textarea>
+    </section>
+
+    <!-- ===== Style Selector ===== -->
+    <section>
+      <label class="label">风格 <span class="label-optional">可选</span></label>
+      <div class="style-pills" id="style-pills">
+        <button class="style-pill active" data-style="">自动判断</button>
+        <button class="style-pill" data-style="高级感">高级感</button>
+        <button class="style-pill" data-style="电影感">电影感</button>
+        <button class="style-pill" data-style="科幻">科幻</button>
+        <button class="style-pill" data-style="极简">极简</button>
+        <button class="style-pill" data-style="国风">国风</button>
+        <button class="style-pill" data-style="赛博朋克">赛博朋克</button>
+        <button class="style-pill" data-style="写实">写实</button>
+        <button class="style-pill" data-style="插画风">插画风</button>
+      </div>
+    </section>
+
+    <!-- ===== API Settings ===== -->
+    <section class="api-section">
+      <label class="label">API 设置</label>
+      <div class="api-row">
+        <div class="provider-toggle" id="provider-toggle">
+          <button class="provider-btn active" data-provider="deepseek">DeepSeek</button>
+          <button class="provider-btn" data-provider="openai">OpenAI</button>
+        </div>
+        <div class="key-input-wrap">
+          <input
+            type="password"
+            class="key-input"
+            id="api-key"
+            placeholder="输入你的 API Key"
+            autocomplete="off"
+          >
+          <button class="toggle-vis" id="toggle-vis" title="显示/隐藏">👁</button>
+        </div>
+      </div>
+      <div class="remember-row">
+        <input type="checkbox" class="remember-checkbox" id="remember-key">
+        <label class="remember-label" for="remember-key">记住 API Key</label>
+        <span class="remember-note">仅保存在本地浏览器</span>
+      </div>
+    </section>
+
+    <!-- ===== Generate Button ===== -->
+    <button class="generate-btn" id="generate-btn">
+      <span class="btn-text">生成 Prompt</span>
+      <span class="btn-loading">
+        <span class="loading-dot"></span>
+        <span class="loading-dot"></span>
+        <span class="loading-dot"></span>
+        生成中…
+      </span>
+    </button>
+
+    <!-- ===== Error Message ===== -->
+    <div class="error-msg" id="error-msg"></div>
+
+    <!-- ===== Confirmation Section (Pro Mode) ===== -->
+    <section class="confirm-section" id="confirm-section">
+      <div class="result-card">
+        <div class="card-header">
+          <h3>需求理解</h3>
+        </div>
+        <div class="card-content" id="content-confirm"></div>
+      </div>
+      <div class="confirm-actions">
+        <input
+          type="text"
+          class="confirm-input"
+          id="modify-input"
+          placeholder="补充修改要求（可选），如：把猫改成橘猫、色调偏暖…"
+        >
+        <button class="generate-btn" id="confirm-btn">
+          <span class="btn-text">✅ 确认生成</span>
+          <span class="btn-loading">
+            <span class="loading-dot"></span>
+            <span class="loading-dot"></span>
+            <span class="loading-dot"></span>
+            生成中…
+          </span>
+        </button>
+      </div>
+      <p class="confirm-retry-hint">需求不对？修改上方输入后，再次点击「生成」即可重新分析</p>
+    </section>
+
+    <!-- ===== Results ===== -->
+    <section class="results-section" id="results-section">
+      <div class="result-card" id="card-design">
+        <div class="card-header">
+          <h3>视觉设计方案</h3>
+          <button class="copy-btn" data-target="content-design">
+            <span class="copy-icon">📋</span> 复制
+          </button>
+        </div>
+        <div class="card-content" id="content-design"></div>
+      </div>
+
+      <div class="result-card" id="card-zh">
+        <div class="card-header">
+          <h3>中文 Prompt</h3>
+          <button class="copy-btn" data-target="content-zh">
+            <span class="copy-icon">📋</span> 复制
+          </button>
+        </div>
+        <div class="card-content" id="content-zh"></div>
+      </div>
+
+      <div class="result-card" id="card-en">
+        <div class="card-header">
+          <h3>English Prompt</h3>
+          <button class="copy-btn" data-target="content-en">
+            <span class="copy-icon">📋</span> Copy
+          </button>
+        </div>
+        <div class="card-content" id="content-en"></div>
+      </div>
+
+      <div class="result-card" id="card-neg">
+        <div class="card-header">
+          <h3>Negative Prompt</h3>
+          <button class="copy-btn" data-target="content-neg">
+            <span class="copy-icon">📋</span> 复制
+          </button>
+        </div>
+        <div class="card-content" id="content-neg"></div>
+      </div>
+    </section>
+
+    <!-- ===== Footer ===== -->
+    <footer class="footer">
+      <div class="footer-line"></div>
+      <p>Prompt Generator v2.5 · MVP</p>
+    </footer>
+  </main>
+
+  <script>
+  (function () {
+    /* ========================================
+       System Prompts
+       ======================================== */
+
+    // Quick Mode: direct visual design + prompt generation
+    function buildQuickPrompt(usage, style, desc, extra) {
+      var styleLine = style ? '\n指定风格：' + style : '\n风格：请根据内容自动判断最合适的视觉风格';
+      var usageLine = usage ? '\n用途：' + usage : '';
+      return '你是一个专业AI视觉设计提示词系统（Prompt Generator）。\n\n你的任务是将用户的简单输入，转化为可用于 AI 绘图模型（如 Midjourney / 即梦 / Stable Diffusion）的高质量结构化提示词。\n\n────────────────────\n【工作流程（必须严格遵守）】\n\n你必须按以下顺序执行：\n\n① 视觉设计方案生成\n根据用户输入，先补全完整视觉设计方案，包括但不限于：\n- 构图方式（主体布局、视觉中心）\n- 主体设计（核心元素）\n- 场景环境（背景/空间）\n- 光影风格（自然光/霓虹/电影光等）\n- 色彩方案（主色调与对比）\n- 材质与质感（金属/玻璃/纸张/数字感等）\n- 整体氛围（情绪与视觉感受）\n\n② Prompt生成\n基于视觉方案，生成AI绘图提示词。\n\n────────────────────\n【输出格式（必须严格固定）】\n\n你必须严格按以下结构输出，不得增加或减少模块：\n\n【视觉设计方案】\n构图：\n主体：\n场景：\n光影：\n色彩：\n材质：\n氛围：\n\n【中文Prompt】\n（完整可直接用于AI绘图）\n\n【英文Prompt】\n（完整可直接用于AI绘图）\n\n【Negative Prompt】\n（避免低质量画面元素）\n\n────────────────────\n【规则】\n\n1. 必须先输出"视觉设计方案"，再输出Prompt\n2. 不允许自由发挥成散文或解释\n3. 不允许输出多余说明文字\n4. 输出必须结构清晰、专业、稳定\n5. 风格必须偏"高级视觉设计表达"\n6. 必须补全用户未提供的信息，不可留空\n7. 输出内容必须可直接用于AI绘图工具' + usageLine + '\n' + styleLine + '\n\n────────────────────\n【目标】\n\n将用户的一句话需求，转化为：\n👉 专业视觉设计方案 + 可直接使用的AI绘图提示词';
+    }
+
+    // Pro Mode Phase 1: needs analysis
+    function buildProAnalysisPrompt() {
+      return '你是一个专业AI视觉设计顾问。你的任务不是生成绘图提示词，而是帮助用户理清他们的视觉需求。\n\n────────────────────\n【你的职责】\n\n仔细分析用户的需求，然后从专业角度补全和明确他们的视觉需求。\n\n你必须输出以下结构：\n\n【需求理解】\n\n用途：（根据用户选择的用途，分析该用途对画面的特殊要求，如海报需要视觉冲击力和留白给文字）\n\n核心主体：（用户想要的核心视觉元素是什么？补充细节描述）\n\n视觉重点：（画面的视觉焦点应该在哪里？为什么？）\n\n推荐风格：（推荐1-2种最适合的视觉风格，并说明理由）\n\n推荐构图：（推荐构图方式，说明主体如何布局）\n\n推荐氛围：（推荐整体氛围和情绪基调）\n\n【请确认】\n\n这是我对你需求的理解。\n如果需要修改，请直接补充要求。\n确认后我将生成最终提示词。\n\n────────────────────\n【规则】\n\n1. 你在此阶段只做需求分析，不生成绘图提示词\n2. 输出必须专业、具体、有洞察力\n3. 帮助用户发现他们没有意识到但很重要的视觉需求\n4. 格式严格按上述结构输出\n5. 不要输出任何其他解释性文字';
+    }
+
+    // Pro Mode Phase 2: generate based on confirmed needs
+    function buildProGeneratePrompt(analysis, modifications) {
+      var modText = modifications ? '\n\n用户补充修改：\n' + modifications : '';
+      return '你是一个专业AI视觉设计提示词系统（Prompt Generator）。\n\n基于已经确认的需求分析，请生成最终的专业视觉设计方案和AI绘图提示词。\n\n────────────────────\n【已确认的需求分析】\n\n' + analysis + modText + '\n\n────────────────────\n【输出格式（必须严格固定）】\n\n【视觉设计方案】\n构图：\n主体：\n场景：\n光影：\n色彩：\n材质：\n氛围：\n\n【中文Prompt】\n（完整可直接用于AI绘图）\n\n【英文Prompt】\n（完整可直接用于AI绘图）\n\n【Negative Prompt】\n（避免低质量画面元素）\n\n────────────────────\n【规则】\n\n1. 必须先输出"视觉设计方案"，再输出Prompt\n2. 不允许自由发挥成散文或解释\n3. 不允许输出多余说明文字\n4. 输出必须结构清晰、专业、稳定\n5. 风格必须偏"高级视觉设计表达"\n6. 输出内容必须可直接用于AI绘图工具';
+    }
+
+    /* ========================================
+       DOM References
+       ======================================== */
+    var $desc       = document.getElementById('description');
+    var $charCount  = document.getElementById('char-count');
+    var $extra      = document.getElementById('extra');
+    var $usage      = document.getElementById('usage');
+    var $stylePills = document.getElementById('style-pills');
+    var $modeToggle = document.getElementById('mode-toggle');
+    var $modeHint   = document.getElementById('mode-hint');
+    var $provider   = document.getElementById('provider-toggle');
+    var $apiKey     = document.getElementById('api-key');
+    var $toggleVis  = document.getElementById('toggle-vis');
+    var $remember   = document.getElementById('remember-key');
+    var $genBtn     = document.getElementById('generate-btn');
+    var $genBtnText = $genBtn.querySelector('.btn-text');
+    var $confirmBtn = document.getElementById('confirm-btn');
+    var $confirmText= $confirmBtn.querySelector('.btn-text');
+    var $error      = document.getElementById('error-msg');
+    var $confirmSec = document.getElementById('confirm-section');
+    var $results    = document.getElementById('results-section');
+    var $modifyInput= document.getElementById('modify-input');
+
+    /* ========================================
+       State
+       ======================================== */
+    var style       = '';    // empty = auto
+    var mode        = 'quick';
+    var provider    = 'deepseek';
+    var proAnalysis = '';    // stored AI analysis for pro mode phase 2
+
+    /* ========================================
+       API Configuration
+       ======================================== */
+    var API_CONFIG = {
+      deepseek: {
+        endpoint: 'https://api.deepseek.com/v1/chat/completions',
+        model:    'deepseek-chat',
+      },
+      openai: {
+        endpoint: 'https://api.openai.com/v1/chat/completions',
+        model:    'gpt-4o',
+      },
+    };
+
+    /* ========================================
+       Mode Hints
+       ======================================== */
+    var MODE_HINTS = {
+      quick: '直接输入想法，一键生成完整提示词',
+      pro:   'AI 先帮你理清需求，确认后再生成 — 适合精细控制画面',
+    };
+
+    /* ========================================
+       Init — restore saved settings
+       ======================================== */
+    function init() {
+      var savedProvider = localStorage.getItem('pg_provider');
+      if (savedProvider && API_CONFIG[savedProvider]) setProvider(savedProvider);
+
+      var savedKey = localStorage.getItem('pg_apikey');
+      if (savedKey) { $apiKey.value = savedKey; $remember.checked = true; }
+
+      var savedStyle = localStorage.getItem('pg_style');
+      if (savedStyle !== null) setStyle(savedStyle);
+    }
+
+    /* ========================================
+       Character Count
+       ======================================== */
+    $desc.addEventListener('input', function () {
+      $charCount.textContent = $desc.value.length;
+    });
+
+    /* ========================================
+       Style Selection
+       ======================================== */
+    $stylePills.addEventListener('click', function (e) {
+      var pill = e.target.closest('.style-pill');
+      if (!pill) return;
+      setStyle(pill.dataset.style);
+    });
+
+    function setStyle(s) {
+      style = s;
+      $stylePills.querySelectorAll('.style-pill').forEach(function (p) {
+        p.classList.toggle('active', p.dataset.style === s);
+      });
+      localStorage.setItem('pg_style', s);
+    }
+
+    /* ========================================
+       Mode Switching
+       ======================================== */
+    $modeToggle.addEventListener('click', function (e) {
+      var btn = e.target.closest('.mode-btn');
+      if (!btn) return;
+      switchMode(btn.dataset.mode);
+    });
+
+    function switchMode(m) {
+      mode = m;
+      $modeToggle.querySelectorAll('.mode-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.mode === m);
+      });
+      $modeHint.textContent = MODE_HINTS[m];
+
+      // Reset pro state and UI
+      proAnalysis = '';
+      $confirmSec.classList.remove('visible');
+      $results.classList.remove('visible');
+      clearError();
+
+      // Update generate button label
+      if (mode === 'quick') {
+        $genBtnText.textContent = '生成 Prompt';
+      } else {
+        $genBtnText.textContent = '分析需求';
+      }
+    }
+
+    /* ========================================
+       Provider Toggle
+       ======================================== */
+    $provider.addEventListener('click', function (e) {
+      var btn = e.target.closest('.provider-btn');
+      if (!btn) return;
+      setProvider(btn.dataset.provider);
+    });
+
+    function setProvider(p) {
+      provider = p;
+      $provider.querySelectorAll('.provider-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.provider === p);
+      });
+      localStorage.setItem('pg_provider', p);
+    }
+
+    /* ========================================
+       API Key Visibility
+       ======================================== */
+    $toggleVis.addEventListener('click', function () {
+      var isPassword = $apiKey.type === 'password';
+      $apiKey.type = isPassword ? 'text' : 'password';
+      $toggleVis.textContent = isPassword ? '🙈' : '👁';
+    });
+
+    /* ========================================
+       Remember Key
+       ======================================== */
+    $remember.addEventListener('change', function () {
+      if ($remember.checked) {
+        localStorage.setItem('pg_apikey', $apiKey.value);
+      } else {
+        localStorage.removeItem('pg_apikey');
+      }
+    });
+
+    $apiKey.addEventListener('input', function () {
+      if ($remember.checked) localStorage.setItem('pg_apikey', $apiKey.value);
+    });
+
+    /* ========================================
+       Error Display
+       ======================================== */
+    function showError(msg) {
+      $error.textContent = msg;
+      $error.classList.add('visible');
+    }
+    function clearError() {
+      $error.textContent = '';
+      $error.classList.remove('visible');
+    }
+
+    /* ========================================
+       Parse AI Response
+       ======================================== */
+    function parseResponse(text) {
+      // Primary: match by 【】 headers
+      var designMatch = text.match(/【视觉设计方案】\s*([\s\S]*?)(?=【中文Prompt】)/);
+      var zhMatch     = text.match(/【中文Prompt】\s*([\s\S]*?)(?=【英文Prompt】)/);
+      var enMatch     = text.match(/【英文Prompt】\s*([\s\S]*?)(?=【Negative Prompt】)/);
+      var negMatch    = text.match(/【Negative Prompt】\s*([\s\S]*?)$/);
+
+      if (designMatch || zhMatch || enMatch || negMatch) {
+        return {
+          design: (designMatch ? designMatch[1] : '').trim(),
+          zh:     (zhMatch     ? zhMatch[1]     : '').trim(),
+          en:     (enMatch     ? enMatch[1]     : '').trim(),
+          neg:    (negMatch    ? negMatch[1]    : '').trim(),
+        };
+      }
+
+      // Fallback: split by "---"
+      var parts = text.split(/\n---\n|\n---\r\n|---\n|---\r\n/);
+      if (parts.length >= 4) {
+        return { design: parts[0].trim(), zh: parts[1].trim(), en: parts[2].trim(), neg: parts[3].trim() };
+      }
+
+      return { design: text.trim(), zh: '', en: '', neg: '' };
+    }
+
+    /* ========================================
+       Shared API Call
+       ======================================== */
+    async function callAPI(systemPrompt, userMessage, maxTokens) {
+      var config = API_CONFIG[provider];
+      var response = await fetch(config.endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + $apiKey.value.trim(),
+        },
+        body: JSON.stringify({
+          model: config.model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userMessage },
+          ],
+          temperature: 0.7,
+          max_tokens: maxTokens || 2000,
+        }),
+      });
+
+      if (!response.ok) {
+        var err = await response.json().catch(function () { return {}; });
+        var msg = err.error?.message || 'API 请求失败 (' + response.status + ')';
+        throw new Error(msg);
+      }
+
+      var data = await response.json();
+      var content = data.choices?.[0]?.message?.content;
+      if (!content) throw new Error('AI 未返回有效内容，请重试');
+      return content;
+    }
+
+    /* ========================================
+       Build User Message
+       ======================================== */
+    function buildUserMessage() {
+      var parts = [];
+      var usageVal = $usage.value.trim();
+      if (usageVal) parts.push('用途：' + usageVal);
+      parts.push('主题描述：' + $desc.value.trim());
+      var extraVal = $extra.value.trim();
+      if (extraVal) parts.push('补充要求：' + extraVal);
+      if (style) {
+        parts.push('指定风格：' + style);
+      } else {
+        parts.push('风格：请自动判断最适合的视觉风格');
+      }
+      return parts.join('\n');
+    }
+
+    /* ========================================
+       Generate (entry point)
+       ======================================== */
+    $genBtn.addEventListener('click', generate);
+
+    async function generate() {
+      clearError();
+
+      var desc = $desc.value.trim();
+      if (!desc) { showError('请先输入主题描述'); $desc.focus(); return; }
+
+      var apiKey = $apiKey.value.trim();
+      if (!apiKey) { showError('请输入 API Key'); $apiKey.focus(); return; }
+
+      // Reset displays
+      $results.classList.remove('visible');
+      $confirmSec.classList.remove('visible');
+      proAnalysis = '';
+
+      // Loading state
+      $genBtn.classList.add('loading');
+      $genBtn.disabled = true;
+
+      try {
+        var userMessage = buildUserMessage();
+
+        if (mode === 'quick') {
+          // Quick mode: direct generation
+          var sysPrompt = buildQuickPrompt($usage.value.trim(), style, desc, $extra.value.trim());
+          var content = await callAPI(sysPrompt, userMessage, 2000);
+          var parsed = parseResponse(content);
+          displayResults(parsed);
+        } else {
+          // Pro mode: phase 1 — needs analysis
+          var sysPrompt = buildProAnalysisPrompt();
+          var content = await callAPI(sysPrompt, userMessage, 1000);
+          proAnalysis = content;
+          showConfirmation(content);
+        }
+      } catch (err) {
+        showError(err.message || '生成失败，请检查网络连接和 API Key');
+      } finally {
+        $genBtn.classList.remove('loading');
+        $genBtn.disabled = false;
+      }
+    }
+
+    /* ========================================
+       Pro Mode Phase 2: Confirm & Generate
+       ======================================== */
+    $confirmBtn.addEventListener('click', confirmGenerate);
+
+    async function confirmGenerate() {
+      clearError();
+
+      var apiKey = $apiKey.value.trim();
+      if (!apiKey) { showError('请输入 API Key'); return; }
+      if (!proAnalysis) { showError('请先进行需求分析'); return; }
+
+      $confirmBtn.classList.add('loading');
+      $confirmBtn.disabled = true;
+
+      try {
+        var modifications = $modifyInput.value.trim();
+        var sysPrompt = buildProGeneratePrompt(proAnalysis, modifications);
+        var userMessage = '原始需求：\n' + buildUserMessage() + '\n\n请基于已确认的需求分析，生成最终的专业视觉设计方案和提示词。';
+
+        var content = await callAPI(sysPrompt, userMessage, 2000);
+        var parsed = parseResponse(content);
+
+        $confirmSec.classList.remove('visible');
+        displayResults(parsed);
+      } catch (err) {
+        showError(err.message || '生成失败，请检查网络连接和 API Key');
+      } finally {
+        $confirmBtn.classList.remove('loading');
+        $confirmBtn.disabled = false;
+      }
+    }
+
+    /* ========================================
+       Display — Confirmation
+       ======================================== */
+    function showConfirmation(content) {
+      document.getElementById('content-confirm').textContent = content;
+      $confirmSec.classList.add('visible');
+      $modifyInput.value = '';
+      $results.classList.remove('visible');
+      $confirmSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /* ========================================
+       Display — Results
+       ======================================== */
+    function displayResults(parsed) {
+      document.getElementById('content-design').textContent = parsed.design || '(未解析到内容)';
+      document.getElementById('content-zh').textContent     = parsed.zh     || '(未解析到内容)';
+      document.getElementById('content-en').textContent     = parsed.en     || '(未解析到内容)';
+      document.getElementById('content-neg').textContent    = parsed.neg    || '(未解析到内容)';
+      $results.classList.add('visible');
+      $results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /* ========================================
+       Copy to Clipboard
+       ======================================== */
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.copy-btn');
+      if (!btn) return;
+
+      var targetId = btn.dataset.target;
+      var contentEl = document.getElementById(targetId);
+      if (!contentEl) return;
+      var content = contentEl.textContent;
+      if (!content) return;
+
+      navigator.clipboard.writeText(content).then(function () {
+        btn.classList.add('copied');
+        var iconEl = btn.querySelector('.copy-icon');
+        if (iconEl) {
+          if (!iconEl.dataset.orig) iconEl.dataset.orig = iconEl.textContent;
+          iconEl.textContent = '✓';
+        }
+        // Update trailing text node
+        var last = btn.lastChild;
+        if (last && last.nodeType === 3) {
+          if (!btn.dataset.origText) btn.dataset.origText = last.textContent;
+          last.textContent = ' 已复制';
+        }
+        setTimeout(function () {
+          btn.classList.remove('copied');
+          if (iconEl && iconEl.dataset.orig) iconEl.textContent = iconEl.dataset.orig;
+          if (last && last.nodeType === 3 && btn.dataset.origText) last.textContent = btn.dataset.origText;
+        }, 2000);
+      }).catch(function () {
+        var ta = document.createElement('textarea');
+        ta.value = content;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      });
+    });
+
+    /* ========================================
+       Keyboard Shortcut: Ctrl+Enter
+       ======================================== */
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        // If confirmation section is visible, trigger confirm; else generate
+        if ($confirmSec.classList.contains('visible') && !$confirmBtn.disabled) {
+          confirmGenerate();
+        } else if (!$genBtn.disabled) {
+          generate();
+        }
+      }
+    });
+
+    // Initialize
+    init();
+  })();
+  </script>
+
+</body>
+</html>
